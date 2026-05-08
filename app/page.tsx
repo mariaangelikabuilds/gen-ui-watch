@@ -5,7 +5,7 @@ import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { TextareaPrompt } from "@/components/agent/textarea-prompt";
 import { ReasoningColumn, type ReasoningEvent } from "@/components/agent/reasoning-column";
 import { StepIndicator } from "@/components/agent/step-indicator";
-import { ActiveTool } from "@/components/agent/active-tool";
+import { ActiveTool, type ActiveHandlers } from "@/components/agent/active-tool";
 import { KeyboardOverlay } from "@/components/keyboard-overlay";
 import { CommandPalette } from "@/components/command-palette";
 import { Badge } from "@/components/ui/badge";
@@ -13,20 +13,34 @@ import type { ToolName } from "@/lib/registry";
 
 type Active = { name: ToolName; output?: unknown } | null;
 
+type Pace = "slow" | "balanced" | "packed";
+
+type ChainCtx = {
+  origin_prompt: string;
+  return_date?: string;
+  travelers?: number;
+  dietary?: string;
+  pace?: Pace;
+  flight_id?: string;
+  flight_label?: string;
+  flight_price?: number;
+  hotel_id?: string;
+  hotel_name?: string;
+  neighborhood?: string;
+  city?: string;
+};
+
 export default function Page() {
   const [prompt, setPrompt] = useState("");
   const [active, setActive] = useState<Active>(null);
   const [events, setEvents] = useState<ReasoningEvent[]>([]);
   const [status, setStatus] = useState<"idle" | "streaming" | "error">("idle");
   const [collapsed, setCollapsed] = useState(false);
+  const ctxRef = useRef<ChainCtx>({ origin_prompt: "" });
   const lastPrompt = useRef("");
 
   const stepName: ToolName | "prompt" = active?.name ?? "prompt";
-
-  const mode = useMemo(
-    () => process.env.NEXT_PUBLIC_DEMO_MODE ?? "live",
-    [],
-  );
+  const mode = useMemo(() => process.env.NEXT_PUBLIC_DEMO_MODE ?? "live", []);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -47,18 +61,23 @@ export default function Page() {
     setEvents((e) => [...e, { ts, kind, payload }]);
   }
 
-  async function send() {
-    if (!prompt.trim()) return;
-    lastPrompt.current = prompt;
+  async function send(promptOverride?: string) {
+    const text = (promptOverride ?? prompt).trim();
+    if (!text) return;
+    if (!ctxRef.current.origin_prompt) ctxRef.current.origin_prompt = text;
+    lastPrompt.current = text;
     setStatus("streaming");
-    setEvents([]);
-    pushEvent("intent", "plan_trip");
+    if (!promptOverride) {
+      setEvents([]);
+      ctxRef.current = { origin_prompt: text };
+    }
+    pushEvent("input", truncate(text, 84));
 
     try {
       const res = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt: text }),
       });
 
       if (!res.ok || !res.body) throw new Error("agent request failed");
@@ -79,13 +98,11 @@ export default function Page() {
           if (!trimmed.startsWith("data:")) continue;
           const data = trimmed.slice(5).trim();
           if (!data || data === "[DONE]") continue;
-          let chunk: { type?: string; toolName?: string; toolCallId?: string; input?: unknown; output?: unknown };
           try {
-            chunk = JSON.parse(data);
+            handleChunk(JSON.parse(data));
           } catch {
-            continue;
+            /* ignore */
           }
-          handleChunk(chunk);
         }
       }
       setStatus("idle");
@@ -108,17 +125,13 @@ export default function Page() {
       const name = chunk.toolName as ToolName;
       pushEvent("tool", `${name}  ${shortJSON(chunk.input)}`);
       startTransition(() => setActive({ name }));
-    } else if (t.startsWith("tool-output-available") && chunk.toolCallId !== undefined) {
+    } else if (t.startsWith("tool-output-available")) {
       pushEvent("result", shortJSON(chunk.output));
       startTransition(() =>
         setActive((curr) => (curr ? { ...curr, output: chunk.output } : curr)),
       );
-    } else if (t === "text-delta" || t === "text-start" || t === "text-end") {
-      // ignored: no chat text rendering per spec
     } else if (t === "error") {
       pushEvent("error", JSON.stringify(chunk));
-    } else if (t === "finish") {
-      pushEvent("agent", "step finished");
     }
   }
 
@@ -127,8 +140,56 @@ export default function Page() {
     setPrompt(`// ${lastPrompt.current}\n`);
   }
 
+  const handlers: ActiveHandlers = {
+    onWrongShape,
+    onClarifySubmit: (form) => {
+      ctxRef.current = { ...ctxRef.current, ...form };
+      const next = `${ctxRef.current.origin_prompt}. confirmed: return ${form.return_date || "flexible"}, ${form.travelers} traveler${form.travelers === 1 ? "" : "s"}, dietary ${form.dietary || "none"}, ${form.pace} pace. compare flights.`;
+      send(next);
+    },
+    onFlightSelect: (offer) => {
+      ctxRef.current = {
+        ...ctxRef.current,
+        flight_id: offer.id,
+        flight_label: offer.airline_name,
+        flight_price: offer.price_usd,
+      };
+      send(
+        `selected flight ${offer.id} (${offer.airline_name}, $${offer.price_usd}). show hotels in tokyo.`,
+      );
+    },
+    onHotelSelect: (h) => {
+      ctxRef.current = {
+        ...ctxRef.current,
+        hotel_id: h.id,
+        hotel_name: h.name,
+        neighborhood: h.neighborhood,
+        city: "Tokyo",
+      };
+      send(
+        `selected ${h.name} in ${h.neighborhood}. where in tokyo should i stay near ${h.neighborhood}?`,
+      );
+    },
+    onNeighborhoodSelect: (n) => {
+      ctxRef.current = { ...ctxRef.current, neighborhood: n.name };
+      const c = ctxRef.current;
+      send(
+        `picked ${n.name}. build a 3-day itinerary, flight ${c.flight_id ?? "JL001"}, hotel ${c.hotel_id ?? "park-hotel-tokyo"}, ${c.pace ?? "balanced"} pace.`,
+      );
+    },
+    onCalendarConfirm: () => {
+      send("looks good, ship it.");
+    },
+    onSummarySave: () => {
+      pushEvent("agent", "trip saved to local storage");
+    },
+    onSummaryShare: () => {
+      pushEvent("agent", "share link (stretch goal)");
+    },
+  };
+
   function onPaletteAction(id: string) {
-    if (id === "rerun") send();
+    if (id === "rerun") send(lastPrompt.current);
     if (id === "toggle-reasoning") setCollapsed((c) => !c);
     if (id.startsWith("jump-")) {
       const target = ["prompt", "clarifying_form", "flight_table", "neighborhood_map", "day_calendar", "summary_card"][
@@ -142,7 +203,7 @@ export default function Page() {
   return (
     <main className="flex min-h-dvh">
       <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-border px-6 py-4">
+        <header className="flex items-center justify-between gap-6 border-b border-border px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="font-mono text-xs uppercase tracking-[0.3em] text-foreground">
               gen ui watch
@@ -157,13 +218,13 @@ export default function Page() {
             <TextareaPrompt
               value={prompt}
               onChange={setPrompt}
-              onSubmit={send}
+              onSubmit={() => send()}
               status={status}
             />
             <ActiveTool
               name={active?.name ?? null}
               output={active?.output}
-              onWrongShape={onWrongShape}
+              handlers={handlers}
             />
           </div>
         </section>
@@ -188,4 +249,8 @@ function shortJSON(v: unknown) {
   } catch {
     return String(v);
   }
+}
+
+function truncate(s: string, n: number) {
+  return s.length <= n ? s : `${s.slice(0, n - 1)}…`;
 }

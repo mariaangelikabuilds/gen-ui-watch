@@ -10,14 +10,34 @@ import { DayCalendar } from "@/components/calendar/day-calendar";
 import { SummaryCard } from "@/components/summary/summary-card";
 import type { ToolName } from "@/lib/registry";
 
+export type ActiveHandlers = {
+  onWrongShape: () => void;
+  onClarifySubmit: (form: {
+    return_date: string;
+    travelers: number;
+    dietary: string;
+    pace: "slow" | "balanced" | "packed";
+  }) => void;
+  onFlightSelect: (offer: {
+    id: string;
+    airline_name: string;
+    price_usd: number;
+  }) => void;
+  onHotelSelect: (h: { id: string; name: string; neighborhood: string }) => void;
+  onNeighborhoodSelect: (n: { id: string; name: string }) => void;
+  onCalendarConfirm: () => void;
+  onSummarySave: () => void;
+  onSummaryShare: () => void;
+};
+
 export function ActiveTool({
   name,
   output,
-  onWrongShape,
+  handlers,
 }: {
   name: ToolName | null;
   output: unknown;
-  onWrongShape: () => void;
+  handlers: ActiveHandlers;
 }) {
   if (!name) return null;
 
@@ -27,23 +47,45 @@ export function ActiveTool({
         {name === "clarifying_form" && (
           <ClarifyingForm
             output={output as never}
-            onWrongShape={onWrongShape}
+            onSubmit={handlers.onClarifySubmit}
+            onWrongShape={handlers.onWrongShape}
           />
         )}
         {name === "flight_table" && (
-          <FlightTable output={output as never} onWrongShape={onWrongShape} />
+          <FlightTable
+            output={output as never}
+            onSelect={handlers.onFlightSelect}
+            onWrongShape={handlers.onWrongShape}
+          />
         )}
         {name === "hotel_grid" && (
-          <HotelGrid output={output as never} onWrongShape={onWrongShape} />
+          <HotelGrid
+            output={output as never}
+            onSelect={handlers.onHotelSelect}
+            onWrongShape={handlers.onWrongShape}
+          />
         )}
         {name === "neighborhood_map" && (
-          <NeighborhoodMap output={output as never} onWrongShape={onWrongShape} />
+          <NeighborhoodMap
+            output={output as never}
+            onSelect={handlers.onNeighborhoodSelect}
+            onWrongShape={handlers.onWrongShape}
+          />
         )}
         {name === "day_calendar" && (
-          <DayCalendar output={output as never} onWrongShape={onWrongShape} />
+          <DayCalendar
+            output={output as never}
+            onConfirm={handlers.onCalendarConfirm}
+            onWrongShape={handlers.onWrongShape}
+          />
         )}
         {name === "summary_card" && (
-          <SummaryCard output={output as never} onWrongShape={onWrongShape} />
+          <SummaryCard
+            output={output as never}
+            onSave={handlers.onSummarySave}
+            onShare={handlers.onSummaryShare}
+            onWrongShape={handlers.onWrongShape}
+          />
         )}
       </div>
     </ViewTransition>

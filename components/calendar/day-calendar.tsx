@@ -23,11 +23,11 @@ type Day = {
 
 export function DayCalendar({
   output,
-  onSelect,
+  onConfirm,
   onWrongShape,
 }: {
   output?: { days: Day[]; hotel_name: string | null; pace: string };
-  onSelect?: (block: Block) => void;
+  onConfirm?: () => void;
   onWrongShape?: () => void;
 }) {
   const [focused, setFocused] = useState<string | null>(null);
@@ -74,7 +74,6 @@ export function DayCalendar({
                     tabIndex={0}
                     onFocus={() => setFocused(`${d.day}-${b.id}`)}
                     onBlur={() => setFocused((c) => (c === `${d.day}-${b.id}` ? null : c))}
-                    onClick={() => onSelect?.(b)}
                     style={{ viewTransitionName: `poi-${b.id}` } as React.CSSProperties}
                     className={cn(
                       "rounded-md border border-border bg-card p-3 outline-none transition-colors hover:border-accent/40 focus:border-accent",
@@ -95,8 +94,15 @@ export function DayCalendar({
             </div>
           ))}
         </div>
-        <div className="border-t border-border px-5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
-          press e to edit a focused block
+        <div className="flex items-center justify-between border-t border-border px-5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70">
+          <span>press e to edit a focused block</span>
+          <button
+            type="button"
+            onClick={() => onConfirm?.()}
+            className="rounded-md bg-primary px-3 py-1 text-primary-foreground hover:bg-primary/90"
+          >
+            ship it ↵
+          </button>
         </div>
       </CardContent>
     </Card>

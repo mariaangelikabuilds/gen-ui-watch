@@ -51,3 +51,5 @@ data/cached-runs/*.json
 
 # logs
 *.log
+
+.vercel
