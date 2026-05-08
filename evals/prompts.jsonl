@@ -1,0 +1,20 @@
+{"prompt":"plan me a 3-day Tokyo trip under $1500, landing before noon","expected_first_tool":"clarifying_form"}
+{"prompt":"weekend in Lisbon with my partner, vegetarian, beach access","expected_first_tool":"clarifying_form"}
+{"prompt":"compare flights from JFK to LHR June 12-19 economy 1 adult","expected_first_tool":"flight_table"}
+{"prompt":"cheapest direct SFO to NRT next month, morning arrival","expected_first_tool":"flight_table"}
+{"prompt":"show me flights to Mexico City for 2 people next weekend","expected_first_tool":"flight_table"}
+{"prompt":"where in Lisbon should we stay","expected_first_tool":"neighborhood_map"}
+{"prompt":"map of Tokyo neighborhoods near good ramen","expected_first_tool":"neighborhood_map"}
+{"prompt":"which Berlin district is best for nightlife","expected_first_tool":"neighborhood_map"}
+{"prompt":"hotels in Shibuya under $200 a night","expected_first_tool":"hotel_grid"}
+{"prompt":"recommend boutique hotels in Mexico City Roma Norte","expected_first_tool":"hotel_grid"}
+{"prompt":"give me 5 hotels in Lisbon with good walk scores","expected_first_tool":"hotel_grid"}
+{"prompt":"build a 3 day itinerary, flight is JL001, staying at Park Hotel Tokyo, balanced pace","expected_first_tool":"day_calendar"}
+{"prompt":"plan day by day for our 5 day Mexico City trip, JL456, Hotel Carlota, packed","expected_first_tool":"day_calendar"}
+{"prompt":"organize the schedule, we land Monday at 10am, leave Friday morning","expected_first_tool":"day_calendar"}
+{"prompt":"looks good, ship it","expected_first_tool":"summary_card"}
+{"prompt":"book this trip, JL001 plus Park Hotel plus the itinerary","expected_first_tool":"summary_card"}
+{"prompt":"perfect, send me the share link","expected_first_tool":"summary_card"}
+{"prompt":"family of 4 to Costa Rica, kid-friendly, 7 nights, no early flights","expected_first_tool":"clarifying_form"}
+{"prompt":"bachelor party in Berlin, 3 nights, party-late, near nightlife","expected_first_tool":"clarifying_form"}
+{"prompt":"solo 5 days in Mexico City, $2000, prefer walking neighborhoods","expected_first_tool":"clarifying_form"}

@@ -1,0 +1,31 @@
+{
+  "_meta": {
+    "slug": "tokyo-3day",
+    "prompt": "plan me a 3-day Tokyo trip under $1500, landing before noon",
+    "recorded_at": "2026-05-08T09:00:00Z",
+    "duration_ms": 38000,
+    "model": "gpt-4o",
+    "_note": "Replace this stub by running `pnpm cache:runs` after Day 2 ships. The script captures every tool call and tool result from a live agent run and writes the full fixture here."
+  },
+  "events": [
+    {
+      "t": 0,
+      "type": "intent",
+      "value": "plan_trip"
+    },
+    {
+      "t": 200,
+      "type": "tool-call",
+      "name": "clarifying_form",
+      "args": {}
+    },
+    {
+      "t": 1800,
+      "type": "tool-result",
+      "name": "clarifying_form",
+      "result": {
+        "_placeholder": "actual recorded result lands here on Day 3 morning"
+      }
+    }
+  ]
+}
